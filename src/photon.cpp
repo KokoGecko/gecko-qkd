@@ -13,12 +13,15 @@ namespace gecko {
 //        ctest --preset dev -R measure
 //
 // Inside a member function you can use the members directly: bit_, basis_.
-// Delete the `throw` line and the two (void) lines when you start.
+// Delete the `throw` line and the four (void) lines when you start.
 // (void)x tells the compiler "I know x is unused for now", so the
-// unfinished stub still builds without warnings.
+// unfinished stub still builds without warnings. (Apple Clang also
+// complains about private members nobody reads yet, hence bit_ and basis_.)
 Bit Photon::measure(Basis measurement_basis, Rng& rng) {
     (void)measurement_basis;
     (void)rng;
+    (void)bit_;
+    (void)basis_;
     throw std::logic_error("YOUR TURN: Photon::measure() is not written yet (src/photon.cpp)");
 }
 
