@@ -1,0 +1,16 @@
+# Build output (CMake presets put everything under build/)
+/build/
+/out/
+/Testing/
+/compile_commands.json
+
+# Personal CMake presets: CMake's docs say never to commit this file
+CMakeUserPresets.json
+
+# Editor and OS clutter
+.cache/
+.vs/
+.vscode/
+.idea/
+*.swp
+.DS_Store

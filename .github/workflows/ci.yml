@@ -1,0 +1,70 @@
+# Builds and tests gecko-qkd on Linux, Windows and macOS on every push/PR.
+#
+# Badge colour: green means the finished ("core") code builds and passes.
+# Exercise tests ("your-turn") are shown but allowed to fail while you
+# are still solving them.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older, now pointless run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.os }} (${{ matrix.config }})
+    strategy:
+      fail-fast: false # one OS failing shouldn't hide results from the others
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        config: [Debug, Release] # Debug is what learners build; Release catches optimiser warnings
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DGECKO_WARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build build --config ${{ matrix.config }} --parallel
+
+      - name: Core tests
+        run: ctest --test-dir build -C ${{ matrix.config }} -L core --output-on-failure
+
+      - name: Exercise tests (your-turn, allowed to fail)
+        continue-on-error: true
+        run: ctest --test-dir build -C ${{ matrix.config }} -L your-turn --output-on-failure
+
+  # AddressSanitizer + UndefinedBehaviorSanitizer: turn silent memory bugs
+  # (like reading past the end of a span) into loud test failures.
+  sanitizers:
+    name: ubuntu (ASan + UBSan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: cmake --preset asan
+      - run: cmake --build --preset asan
+      - run: ctest --preset asan -L core
+      - name: Exercise tests (your-turn, allowed to fail)
+        continue-on-error: true
+        run: ctest --preset asan -L your-turn
+
+  format:
+    name: clang-format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check formatting (pinned to the same version as local)
+        run: pipx run clang-format==19.1.7 --dry-run --Werror $(git ls-files '*.cpp' '*.hpp')
